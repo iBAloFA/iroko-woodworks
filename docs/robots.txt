@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ibalo.github.io/iroko-woodworks/sitemap.xml
