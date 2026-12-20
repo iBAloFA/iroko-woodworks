@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Mail, MapPin } from 'lucide-react';
-import { site } from '../data/site';
+import { useContent } from '../context/ContentContext';
 import { Logo } from './Logo';
 import { Reveal } from './Reveal';
 
@@ -21,6 +21,8 @@ const serviceLinks = [
 ];
 
 export function Footer() {
+  const { content } = useContent();
+  const site = content.site;
   return (
     <footer className="on-dark bg-ink text-cream">
       <div className="relative overflow-hidden">

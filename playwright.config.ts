@@ -7,6 +7,9 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 8_000 },
   fullyParallel: false,
+  // One worker keeps the dev server and browser from starving each other during axe scans,
+  // which otherwise causes transient IndexedDB and rendering stalls.
+  workers: 1,
   retries: process.env.CI ? 2 : 0,
   reporter: [['list']],
   use: {

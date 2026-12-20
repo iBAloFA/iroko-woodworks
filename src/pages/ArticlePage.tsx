@@ -2,13 +2,15 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Check, ChevronRight } from 'lucide-react';
 import { Reveal } from '../components/Reveal';
 import { ShareRow } from '../components/ShareRow';
-import { journal, journalBySlug } from '../data/journal';
+import { useContent } from '../context/ContentContext';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { asset, formatDate } from '../lib/utils';
 
 export function ArticlePage() {
   const { slug = '' } = useParams();
-  const article = journalBySlug(slug);
+  const { content } = useContent();
+  const { journal } = content;
+  const article = journal.find((a) => a.slug === slug);
   usePageMeta(article?.title ?? 'Story not found', article?.excerpt);
 
   if (!article) {

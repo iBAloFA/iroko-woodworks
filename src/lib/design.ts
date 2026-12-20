@@ -1,4 +1,4 @@
-import { woods, woodById } from '../data/woods';
+import { woods as defaultWoods, type Wood } from '../data/woods';
 import { clamp, mixHex, roundTo } from './utils';
 
 export type DesignPieceId = 'dining-table' | 'coffee-table' | 'console' | 'shelving';
@@ -163,15 +163,24 @@ export type DesignConfig = {
 
 export const pieceById = (id: DesignPieceId) => designPieces.find((p) => p.id === id) ?? designPieces[0];
 
-export const configurableWoods = woods.filter((w) => w.configurator);
+const resolveWoods = (woodList?: Wood[]) => (woodList && woodList.length ? woodList : defaultWoods);
 
-export const defaultDesign = (piece: DesignPieceId = 'dining-table'): DesignConfig => {
+export const woodByIdFrom = (woodList: Wood[] | undefined, id: string): Wood => {
+  const list = resolveWoods(woodList);
+  return list.find((w) => w.id === id) ?? list[0];
+};
+
+export const configurableWoodsFrom = (woodList?: Wood[]) => resolveWoods(woodList).filter((w) => w.configurator);
+
+export const configurableWoods = configurableWoodsFrom();
+
+export const defaultDesign = (piece: DesignPieceId = 'dining-table', woodList?: Wood[]): DesignConfig => {
   const def = pieceById(piece);
   return {
     piece,
     width: def.refWidth,
     depth: def.refDepth,
-    wood: 'iroko',
+    wood: configurableWoodsFrom(woodList)[0]?.id ?? resolveWoods(woodList)[0]?.id ?? 'iroko',
     finish: 'natural',
     style: def.styles[0].id,
     edge: def.edges[0].id,
@@ -180,13 +189,18 @@ export const defaultDesign = (piece: DesignPieceId = 'dining-table'): DesignConf
   };
 };
 
-export const normalizeDesign = (input: Partial<DesignConfig> | null | undefined): DesignConfig => {
+export const normalizeDesign = (
+  input: Partial<DesignConfig> | null | undefined,
+  woodList?: Wood[],
+): DesignConfig => {
   const pieceId = designPieces.some((p) => p.id === input?.piece)
     ? (input!.piece as DesignPieceId)
     : 'dining-table';
   const def = pieceById(pieceId);
-  const base = defaultDesign(pieceId);
-  const wood = configurableWoods.some((w) => w.id === input?.wood) ? input!.wood! : base.wood;
+  const base = defaultDesign(pieceId, woodList);
+  const selectable = configurableWoodsFrom(woodList);
+  const woodChoices = selectable.length ? selectable : resolveWoods(woodList);
+  const wood = woodChoices.some((w) => w.id === input?.wood) ? input!.wood! : base.wood;
   const finish = designFinishes.some((f) => f.id === input?.finish)
     ? (input!.finish as DesignFinishId)
     : base.finish;
@@ -220,9 +234,9 @@ export type DesignPrice = {
   weeksMax: number;
 };
 
-export const priceDesign = (config: DesignConfig): DesignPrice => {
+export const priceDesign = (config: DesignConfig, woodList?: Wood[]): DesignPrice => {
   const piece = pieceById(config.piece);
-  const wood = woodById(config.wood);
+  const wood = woodByIdFrom(woodList, config.wood);
   const finish = designFinishes.find((f) => f.id === config.finish) ?? designFinishes[0];
   const style = piece.styles.find((s) => s.id === config.style) ?? piece.styles[0];
   const edge = piece.edges.find((e) => e.id === config.edge) ?? piece.edges[0];
@@ -252,9 +266,9 @@ export const priceDesign = (config: DesignConfig): DesignPrice => {
   };
 };
 
-export const designTitle = (config: DesignConfig) => {
+export const designTitle = (config: DesignConfig, woodList?: Wood[]) => {
   const piece = pieceById(config.piece);
-  const wood = woodById(config.wood);
+  const wood = woodByIdFrom(woodList, config.wood);
   const finish = designFinishes.find((f) => f.id === config.finish) ?? designFinishes[0];
   const size =
     config.piece === 'shelving'
@@ -263,9 +277,9 @@ export const designTitle = (config: DesignConfig) => {
   return `Custom ${piece.shortName} · ${size} cm · ${finish.label} ${wood.name}`;
 };
 
-export const designSummaryLines = (config: DesignConfig) => {
+export const designSummaryLines = (config: DesignConfig, woodList?: Wood[]) => {
   const piece = pieceById(config.piece);
-  const wood = woodById(config.wood);
+  const wood = woodByIdFrom(woodList, config.wood);
   const finish = designFinishes.find((f) => f.id === config.finish) ?? designFinishes[0];
   const style = piece.styles.find((s) => s.id === config.style) ?? piece.styles[0];
   const edge = piece.edges.find((e) => e.id === config.edge) ?? piece.edges[0];
@@ -306,7 +320,7 @@ export const serializeDesign = (config: DesignConfig) => {
   return params.toString();
 };
 
-export const parseDesign = (search: string): DesignConfig => {
+export const parseDesign = (search: string, woodList?: Wood[]): DesignConfig => {
   const params = new URLSearchParams(search);
   return normalizeDesign({
     piece: (params.get('piece') as DesignPieceId) ?? undefined,
@@ -318,12 +332,16 @@ export const parseDesign = (search: string): DesignConfig => {
     edge: params.get('edge') ?? undefined,
     addons: params.get('addons') ? params.get('addons')!.split(',') : [],
     qty: params.get('qty') ? Number(params.get('qty')) : undefined,
-  });
+  }, woodList);
 };
 
 /** Preview tones after applying the chosen finish. */
-export const finishTone = (woodId: string, finish: DesignFinishId): [string, string, string] => {
-  const base = woodById(woodId).tone;
+export const finishTone = (
+  woodId: string,
+  finish: DesignFinishId,
+  woodList?: Wood[],
+): [string, string, string] => {
+  const base = woodByIdFrom(woodList, woodId).tone;
   switch (finish) {
     case 'smoked':
       return [mixHex(base[0], '#2a1a10', 0.32), mixHex(base[1], '#1d110a', 0.36), mixHex(base[2], '#120b07', 0.4)];

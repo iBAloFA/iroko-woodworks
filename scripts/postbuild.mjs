@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
 const outDir = resolve(root, 'docs');
 const base = (process.env.VITE_BASE_PATH ?? '/iroko-woodworks/').replace(/\/?$/, '/');
-const origin = process.env.SITE_ORIGIN ?? 'https://ibalo.github.io';
+const origin = process.env.SITE_ORIGIN ?? 'https://ibalofa.github.io';
 const siteUrl = `${origin}${base}`;
 
 if (!existsSync(resolve(outDir, 'index.html'))) {
@@ -65,11 +65,14 @@ const urls = routes
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 writeFileSync(resolve(outDir, 'sitemap.xml'), sitemap, 'utf8');
 
-// Keep robots.txt aligned with the configured site URL.
+// Keep robots.txt aligned with the configured site URL. The hidden admin editor
+// is disallowed for crawlers and is not listed in the sitemap.
 const robotsPath = resolve(outDir, 'robots.txt');
-if (existsSync(robotsPath)) {
-  writeFileSync(robotsPath, `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}sitemap.xml\n`, 'utf8');
-}
+writeFileSync(
+  robotsPath,
+  `User-agent: *\nAllow: /\nDisallow: ${base}admin\n\nSitemap: ${siteUrl}sitemap.xml\n`,
+  'utf8',
+);
 
 const indexPath = resolve(outDir, 'index.html');
 const indexHtml = readFileSync(indexPath, 'utf8');

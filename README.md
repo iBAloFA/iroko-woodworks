@@ -2,9 +2,9 @@
 
 **Furniture with roots.** A production-ready marketing and commerce-style website for a fictional Lagos furniture atelier that designs and hand-builds solid-timber furniture and architectural joinery to order.
 
-Live site: <https://ibalo.github.io/iroko-woodworks/>
+Live site: <https://ibalofa.github.io/iroko-woodworks/>
 
-> Iroko Woodworks is a demonstration brand. The contact email (`hello@irokowoodworks.ng`) and the Ogudu Workshop address are sample values kept in one place — [`src/data/site.ts`](src/data/site.ts) — and should be replaced with real details before a commercial launch.
+> Iroko Woodworks is a demonstration brand. The contact email (`hello@irokowoodworks.ng`) and the Ogudu Workshop address are sample defaults defined in [`src/data/site.ts`](src/data/site.ts) and can be changed at runtime in the Content Studio admin. Replace them with real details before a commercial launch.
 
 ---
 
@@ -21,9 +21,63 @@ Live site: <https://ibalo.github.io/iroko-woodworks/>
 | Journal | `/journal` | Articles with category filtering and reading time |
 | Commission | `/commission` | Brief builder from the saved list, validated enquiry form, reference code, downloadable `.txt` brief and `mailto:` handoff |
 | Contact | `/contact` | Two modes — general message and consultation booking with date/time validation, reference code, `.ics` calendar download and `mailto:` handoff |
+| Content Studio | `/admin` (hidden) | Passcode-gated admin for site settings, homepage hero, category intros, collection, spaces, journal, extras, timbers, media uploads, JSON export/import and draft resets |
 | 404 | any unknown path | Helpful recovery page with quick links |
 
 Global features: command-palette style site search (`Ctrl+K` / `⌘K`), slide-out brief drawer persisted to `localStorage`, saved pieces, toasts, scroll reveals, skip link, reduced-motion support, per-route titles and meta descriptions, `sitemap.xml`, `robots.txt` and a GitHub Pages `404.html` fallback.
+
+## Content Studio (admin panel)
+
+The site ships with a hidden, passcode-gated editor at **`/admin`** (not linked from the public header, footer, sitemap or robots). It gives full control of the public site without a backend:
+
+- **Overview** — publishing status, local draft status, save status and content counts with shortcuts into every section.
+- **Site & Home** — studio name, tagline, description, email, location, workshop, base URL, hours, consultation slots, hero statistics, homepage hero copy and image, marquee phrases and collection category intros.
+- **Collection / Spaces / Journal** — full add/edit/delete with unique URL slugs, pricing, finishes, galleries, specifications, story chapters, facts and metrics, journal block editor (paragraphs, headings, quotes, lists), featured toggles and client quotes.
+- **Extras** — testimonials, FAQs, values, process steps, team roles, milestones and trust logos.
+- **Timbers** — add or edit timber species, tone swatches, descriptions, price multipliers and Design Studio availability.
+- **Media** — upload JPG, PNG, WebP or AVIF images (max 12 MB each). Images are resized to a 1600 px long edge and compressed to WebP in the browser, stored as data URLs, reusable from any image picker and counted where they are used. You can also type existing `images/…` paths or remote URLs directly.
+- **Publish & Backup** — download a complete `content.json` snapshot, copy it as JSON, import a backup, discard the local draft or reset it to factory defaults.
+
+### Default passcode
+
+```
+iroko-admin-2026
+```
+
+Change it at build time with the `VITE_ADMIN_PASSCODE` environment variable:
+
+```powershell
+$env:VITE_ADMIN_PASSCODE = "your-strong-passcode"
+npm run build
+Remove-Item Env:VITE_ADMIN_PASSCODE   # optional: clear it from this shell
+```
+
+The unlock lasts for the browser tab session (`sessionStorage`), and the **Lock** button clears it immediately.
+
+### How saving and publishing work
+
+This is a static site on GitHub Pages, so there is no server database. Content resolves in this order:
+
+1. **Local admin draft** — kept in IndexedDB (`iroko-admin` → `content.draft.v1`) with a `localStorage` fallback (`iroko.content.draft.v1`). Edits save automatically after a short debounce and are visible only in your browser.
+2. **Published snapshot** — `content.json` fetched from the site root (for example `public/content.json`, built to `docs/content.json`). This is what every visitor loads.
+3. **Built-in defaults** — the typed files in `src/data/`.
+
+To publish your draft for everyone:
+
+1. In **Publish & Backup**, press **Download content.json**.
+2. Move the downloaded file into `public/content.json` (replace any existing copy).
+3. Rebuild and push from PowerShell:
+
+```powershell
+npm run build
+git add public/content.json docs
+git commit -m "Publish site content"
+git push origin main
+```
+
+Wait for GitHub Pages to deploy. Visitors then load the new `content.json`; your browser still prefers its local draft until you press **Discard local draft**.
+
+> **Security note:** the passcode gate and `noindex` meta keep the editor out of the public navigation and search engines, but this is a static-host client-side gate — it is **not server-side authentication**. Anyone who reads the JavaScript bundle can find the default passcode, and anyone can edit their own local copy. Do not store confidential information in site content, and set `VITE_ADMIN_PASSCODE` at build time if you want a non-default passcode. For real multi-user security, put the admin behind authentication on a server or headless CMS.
 
 ## Tech stack
 
@@ -51,7 +105,7 @@ npm run dev        # http://127.0.0.1:5173
 | `npm run build` | Typecheck, build to `docs/`, then run `scripts/postbuild.mjs` |
 | `npm run preview` | Preview the built site locally on port 4173 |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run test` | Run Vitest unit and page-flow tests (41 tests) |
+| `npm run test` | Run Vitest unit and page-flow tests (70 tests) |
 | `npm run test:watch` | Watch mode for Vitest |
 | `npm run test:e2e` | Run Playwright on desktop (1440×960) and mobile (Pixel 7) |
 
@@ -60,18 +114,19 @@ Playwright needs a browser once per machine: `npx playwright install chromium`. 
 ## Project structure
 
 ```
-public/            Static assets: images, favicon, robots.txt, .nojekyll
+public/            Static assets: images, favicon, robots.txt, .nojekyll (+ optional content.json snapshot)
 docs/              Built site committed for GitHub Pages (generated by npm run build)
-e2e/               Playwright specs: site.spec.ts (user journeys) and a11y.spec.ts (axe scans)
+e2e/               Playwright specs: site.spec.ts, admin.spec.ts and a11y.spec.ts
 scripts/
   postbuild.mjs    Writes 404.html, sitemap.xml and robots.txt after each build
 src/
   components/      Header, Footer, BriefDrawer, SearchOverlay, Lightbox, ProductCard, WoodLibrary, ...
-  context/         StoreContext — brief, saved pieces, toasts, overlay state, localStorage persistence
-  data/            site, products, woods, projects, journal, extras (single source of content)
+    admin/         Content Studio editors: AdminKit, AdminSite, AdminProducts, AdminProjects, AdminJournal, AdminExtras, AdminWoods, AdminMedia, AdminData, AdminOverview
+  context/         ContentContext — published/draft content store; StoreContext — brief, saved pieces, toasts, overlays
+  data/            Default site, products, woods, projects, journal, extras
   hooks/           usePageMeta
-  lib/             utils (formatting, references, validators, file downloads), design, brief
-  pages/            One component per route
+  lib/             utils, design, brief, content (defaults + validation + factories), contentStorage (IndexedDB), admin (passcode session), media (upload compression)
+  pages/           One component per route, plus AdminPage (hidden /admin)
   test/            Vitest setup
   App.tsx          Route table and providers
   index.css        Tailwind import, theme tokens, base/component/utility layers
@@ -109,12 +164,14 @@ Nothing is sent automatically — the UI says so explicitly and asks the visitor
 
 ### Site content
 
-Edit the typed data files to change copy without touching components:
+The typed data files in `src/data/` are the **built-in defaults** that keep the site working without any saved state:
 
 - `src/data/site.ts` — brand, contact email, workshop, booking slots, stats, category descriptions
 - `src/data/products.ts` — pieces, prices, finishes, dimensions, care, galleries
 - `src/data/woods.ts` — timber species, pricing multipliers, configurator availability
 - `src/data/projects.ts`, `src/data/journal.ts`, `src/data/extras.ts` — case studies, articles, FAQs, values, team, milestones
+
+At runtime every page reads from `ContentContext`, which merges your local admin draft over an optional published `public/content.json` over those defaults. Both runtime inputs are validated and sanitised in [`src/lib/content.ts`](src/lib/content.ts), so a partial or hand-edited snapshot falls back section by section. To change the shipped defaults themselves, edit the data files or use the Content Studio.
 
 ## Accessibility
 
@@ -122,16 +179,17 @@ Edit the typed data files to change copy without touching components:
 - Body scroll locking for overlays; focus returns to the triggering element where applicable.
 - Motion respects `prefers-reduced-motion`.
 - Colour tokens were tuned so all body and label text meets WCAG AA contrast on cream, bone and ink surfaces; decorative accent strokes use the same palette.
-- Automated checks: `e2e/a11y.spec.ts` runs axe-core (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) across all 12 routes plus the brief drawer, search overlay, lightbox, mobile menu and mobile home, failing on any serious or critical violation.
+- Automated checks: `e2e/a11y.spec.ts` runs axe-core (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) across all 12 public routes, the brief drawer, search overlay, lightbox, mobile menu and mobile home, plus the hidden admin gate, every Content Studio tab, the product editor and the journal editor, failing on any serious or critical violation.
 
 ## Deployment (GitHub Pages)
 
 The repository is configured to publish from the `docs/` folder on the `main` branch:
 
 - `vite.config.ts` builds to `docs/` with base `/iroko-woodworks/`. Override with the `VITE_BASE_PATH` environment variable; set `SITE_ORIGIN` when running `node scripts/postbuild.mjs` for a custom domain.
-- `scripts/postbuild.mjs` copies `docs/index.html` to `docs/404.html` (so deep links work on GitHub Pages), generates `docs/sitemap.xml` for all 30 routes and writes `docs/robots.txt`.
+- `scripts/postbuild.mjs` copies `docs/index.html` to `docs/404.html` (so deep links work on GitHub Pages, including `/admin`), generates `docs/sitemap.xml` for all 30 public routes and writes `docs/robots.txt` with `Disallow: /iroko-woodworks/admin`.
 - `public/.nojekyll` is empty so GitHub Pages serves the folder as-is.
-- All public asset URLs go through `asset()` in `src/lib/utils.ts`, which prefixes `import.meta.env.BASE_URL`.
+- All public asset URLs go through `asset()` in `src/lib/utils.ts`, which prefixes `import.meta.env.BASE_URL` for relative paths and leaves `data:`, `blob:` and absolute URLs untouched.
+- The Content Studio is client-side only and is **not** included in the sitemap; publish content changes by committing the exported `public/content.json` alongside the rebuilt `docs/` folder (see [Content Studio](#content-studio-admin-panel)).
 
 **To publish an update:**
 
@@ -140,6 +198,12 @@ npm run build
 git add docs
 git commit -m "Rebuild site"
 git push
+```
+
+If you changed content through the admin, also commit the exported snapshot:
+
+```powershell
+git add public/content.json
 ```
 
 For a custom domain, add a `CNAME` file to `public/`, set `VITE_BASE_PATH=/` and `SITE_ORIGIN=https://your-domain.example` when building, then configure the domain in the repository's Pages settings.
@@ -152,6 +216,6 @@ npm run test
 npm run test:e2e
 ```
 
-- **Unit / flow tests (Vitest):** pricing and normalisation logic, brief text/mailto/ICS generation, store behaviour and persistence, commission/contact/consultation flows.
-- **End-to-end (Playwright):** navigation, collection filter/search/sort, product finish pricing and brief persistence, lightbox, design studio URL state, commission brief download, contact message, consultation `.ics` download, keyboard search, mobile menu.
-- **Accessibility (Playwright + axe):** every route and key overlay on desktop and mobile viewports.
+- **Unit / flow tests (Vitest):** pricing and normalisation logic, brief text/mailto/ICS generation, store behaviour and persistence, commission/contact/consultation flows, content defaults/normalisation/import validation, admin passcode session, media upload validation and `asset()` handling of uploaded URLs.
+- **End-to-end (Playwright):** navigation, collection filter/search/sort, product finish pricing and brief persistence, lightbox, design studio URL state, commission brief download, contact message, consultation `.ics` download, keyboard search, mobile menu; plus Content Studio gate, public-site hiding, live content edits, draft persistence across reloads, image upload and `content.json` export/import/reset on desktop and mobile.
+- **Accessibility (Playwright + axe):** every public route and key overlay on desktop and mobile viewports, plus the admin gate and all Content Studio editors on desktop.

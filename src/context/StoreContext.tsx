@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Product } from '../data/products';
+import { useContent } from './ContentContext';
 import {
   designSummaryLines,
   designTitle,
@@ -130,6 +131,8 @@ type StoreValue = {
 const StoreContext = createContext<StoreValue | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const { content } = useContent();
+  const woods = content.woods;
   const [items, setItems] = useState<BriefItem[]>(loadItems);
   const [saved, setSaved] = useState<string[]>(loadSaved);
   const [briefOpen, setBriefOpen] = useState(false);
@@ -203,7 +206,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const addCustom = useCallback((config: DesignConfig) => {
     // Quantity is tracked on the line item, so it is excluded from the identity key.
     const id = `custom:${serializeDesign({ ...config, qty: 1 })}`;
-    const price = priceDesign(config);
+    const price = priceDesign(config, woods);
     setItems((current) => {
       const existing = current.find((item) => item.id === id);
       if (existing) {
@@ -214,15 +217,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const next: BriefCustomItem = {
         id,
         kind: 'custom',
-        title: designTitle(config),
-        lines: designSummaryLines(config),
+        title: designTitle(config, woods),
+        lines: designSummaryLines(config, woods),
         unitPrice: price.unit,
         qty: config.qty,
         config,
       };
       return [...current, next];
     });
-  }, []);
+  }, [woods]);
 
   const setQty = useCallback((id: string, qty: number) => {
     const nextQty = Math.min(20, Math.max(1, Math.round(qty)));

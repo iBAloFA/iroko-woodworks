@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /iroko-woodworks/admin
 
-Sitemap: https://ibalo.github.io/iroko-woodworks/sitemap.xml
+Sitemap: https://ibalofa.github.io/iroko-woodworks/sitemap.xml

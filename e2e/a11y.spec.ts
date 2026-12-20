@@ -82,4 +82,41 @@ test.describe('accessibility', () => {
     blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(blocking.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
+
+  test('hidden admin gate and overview have no serious or critical axe violations', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 1280) < 1024, 'Admin axe scan runs on the desktop project');
+    test.setTimeout(180_000);
+    const blockingFor = async () => {
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      return results.violations
+        .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+        .map((v) => `${v.id}: ${v.help} — ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`);
+    };
+
+    await page.goto('/admin');
+    await page.waitForLoadState('networkidle');
+    expect(await blockingFor()).toEqual([]);
+
+    await page.getByTestId('admin-passcode').fill('iroko-admin-2026');
+    await page.getByTestId('admin-unlock').click();
+    await expect(page.getByTestId('admin-tab-overview')).toBeVisible();
+    expect(await blockingFor()).toEqual([]);
+
+    for (const tab of ['site', 'products', 'spaces', 'journal', 'extras', 'woods', 'media', 'data']) {
+      await page.getByTestId(`admin-tab-${tab}`).click();
+      await page.waitForTimeout(150);
+      expect(await blockingFor(), `admin tab: ${tab}`).toEqual([]);
+    }
+
+    await page.getByTestId('admin-tab-products').click();
+    await page.getByTestId('add-product').click();
+    await expect(page.getByTestId('product-name')).toBeVisible();
+    expect(await blockingFor(), 'product editor').toEqual([]);
+    await page.getByTestId('back-to-products').click();
+
+    await page.getByTestId('admin-tab-journal').click();
+    await page.getByTestId('add-article').click();
+    await expect(page.getByTestId('article-title')).toBeVisible();
+    expect(await blockingFor(), 'journal editor').toEqual([]);
+  });
 });

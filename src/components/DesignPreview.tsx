@@ -4,6 +4,7 @@ import {
   pieceById,
   type DesignConfig,
 } from '../lib/design';
+import { useContent } from '../context/ContentContext';
 import { cn } from '../lib/utils';
 
 const FLOOR = 336;
@@ -84,8 +85,9 @@ function BrassInlays({ y, cx, spread }: { y: number; cx: number; spread: number 
 export function DesignPreview({ config, className }: { config: DesignConfig; className?: string }) {
   const rawId = useId();
   const uid = rawId.replace(/[^a-zA-Z0-9]/g, '');
+  const { content } = useContent();
   const piece = pieceById(config.piece);
-  const tone = finishTone(config.wood, config.finish);
+  const tone = finishTone(config.wood, config.finish, content.woods);
   const scale = 430 / piece.widthRange[1];
   const topW = Math.max(150, config.width * scale);
   const left = CX - topW / 2;

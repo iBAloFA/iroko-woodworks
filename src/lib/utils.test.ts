@@ -66,6 +66,14 @@ describe('math and class helpers', () => {
     expect(asset('images/hero.webp')).toBe('/images/hero.webp');
     expect(asset('/images/hero.webp')).toBe('/images/hero.webp');
   });
+
+  it('passes uploaded and absolute image URLs through untouched', () => {
+    expect(asset('data:image/webp;base64,AAAA')).toBe('data:image/webp;base64,AAAA');
+    expect(asset('blob:http://localhost/123')).toBe('blob:http://localhost/123');
+    expect(asset('https://example.com/photo.jpg')).toBe('https://example.com/photo.jpg');
+    expect(asset('//cdn.example.com/photo.jpg')).toBe('//cdn.example.com/photo.jpg');
+    expect(asset('')).toBe('');
+  });
 });
 
 describe('colour helpers', () => {

@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Check } from 'lucide-react';
-import { woods } from '../data/woods';
-import { cn } from '../lib/utils';
+import { useContent } from '../context/ContentContext';
+import { cn, asset } from '../lib/utils';
 import { Reveal } from './Reveal';
 
+const numberWords = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+
 export function WoodLibrary({ dark = false }: { dark?: boolean }) {
-  const [activeId, setActiveId] = useState('iroko');
+  const { content } = useContent();
+  const woods = content.woods;
+  const [activeId, setActiveId] = useState(woods[0]?.id ?? 'iroko');
   const wood = woods.find((w) => w.id === activeId) ?? woods[0];
-  const idx = woods.findIndex((w) => w.id === activeId);
+  const idx = woods.findIndex((w) => w.id === wood.id);
 
   return (
     <div id="wood-library" className={cn('scroll-mt-32', dark ? 'text-cream' : 'text-ink')}>
@@ -26,7 +30,8 @@ export function WoodLibrary({ dark = false }: { dark?: boolean }) {
               dark ? 'text-cream' : 'text-ink',
             )}
           >
-            Seven timbers. <em className={cn('accent-italic', dark && 'text-brass-light')}>One honest palette.</em>
+            {numberWords[woods.length] ?? woods.length} timbers.{' '}
+            <em className={cn('accent-italic', dark && 'text-brass-light')}>One honest palette.</em>
           </h2>
           <p className={cn('mt-5 max-w-md text-[0.96rem] leading-relaxed', dark ? 'text-cream/65' : 'text-ink/65')}>
             Tap a timber to see its tone, character and where we like to use it. Every species can be
@@ -43,7 +48,7 @@ export function WoodLibrary({ dark = false }: { dark?: boolean }) {
             aria-orientation="vertical"
           >
             {woods.map((w) => {
-              const isActive = w.id === activeId;
+              const isActive = w.id === wood.id;
               return (
                 <button
                   key={w.id}
@@ -109,6 +114,13 @@ export function WoodLibrary({ dark = false }: { dark?: boolean }) {
                 background: `linear-gradient(120deg, ${wood.tone[0]} 0%, ${wood.tone[1]} 52%, ${wood.tone[2]} 100%)`,
               }}
             >
+              {wood.image && (
+                <img
+                  src={asset(wood.image)}
+                  alt={`${wood.name} timber`}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              )}
               <div className="absolute inset-0 opacity-25 mix-blend-overlay [background-image:repeating-linear-gradient(95deg,transparent_0,transparent_13px,rgba(0,0,0,0.5)_14px,transparent_15px,transparent_27px)]" />
               <p className="absolute right-5 bottom-3 max-w-[60%] text-right font-display text-[clamp(1.4rem,3vw,2rem)] leading-none text-white/90 italic drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]">
                 {wood.botanical}

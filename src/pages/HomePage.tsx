@@ -5,16 +5,13 @@ import { ProductCard } from '../components/ProductCard';
 import { Reveal } from '../components/Reveal';
 import { Testimonials } from '../components/Testimonials';
 import { WoodLibrary } from '../components/WoodLibrary';
-import { journal } from '../data/journal';
-import { processSteps, values } from '../data/extras';
-import { products } from '../data/products';
-import { projects } from '../data/projects';
-import { nextBookingLabel, site } from '../data/site';
+import { useContent } from '../context/ContentContext';
+import { nextBookingLabel } from '../data/site';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { designTitle, priceDesign, type DesignConfig } from '../lib/design';
 import { asset, formatDate, formatNaira } from '../lib/utils';
 
-const heroProductSlugs = ['emi-dining-table', 'oba-lounge-chair', 'bask-console', 'ala-bed', 'ita-coffee-tables', 'oja-shelving'];
+const featuredPriority = ['emi-dining-table', 'oba-lounge-chair', 'bask-console', 'ala-bed', 'ita-coffee-tables', 'oja-shelving'];
 
 const demoConfig: DesignConfig = {
   piece: 'dining-table',
@@ -28,33 +25,30 @@ const demoConfig: DesignConfig = {
   qty: 1,
 };
 
-const marqueeWords = [
-  'Solid Iroko',
-  'Hand-cut joinery',
-  'Made in Lagos',
-  'Made to measure',
-  '36-month guarantee',
-  'Timber with a passport',
-  'Seven species in stock',
-  'Pieces made to be kept',
-];
-
 export function HomePage() {
+  const { content } = useContent();
+  const { home, site, products, projects, journal, processSteps, values, woods } = content;
   usePageMeta('', site.description);
-  const featured = heroProductSlugs
-    .map((slug) => products.find((p) => p.slug === slug))
-    .filter((p): p is (typeof products)[number] => Boolean(p));
+  const featuredPool = products.filter((p) => p.featured);
+  const priority = (slug: string) => {
+    const index = featuredPriority.indexOf(slug);
+    return index === -1 ? featuredPriority.length : index;
+  };
+  const featured = [...(featuredPool.length ? featuredPool : products)]
+    .sort((a, b) => priority(a.slug) - priority(b.slug))
+    .slice(0, 6);
   const featuredProjects = projects.filter((p) => p.featured).slice(0, 4);
   const latestJournal = journal.slice(0, 3);
-  const demoPrice = priceDesign(demoConfig);
+  const demoPrice = priceDesign(demoConfig, woods);
+  const marqueeWords = home.marqueeWords;
 
   return (
     <>
       {/* ---------- Hero ---------- */}
       <section className="relative flex min-h-[100svh] flex-col overflow-hidden bg-ink text-cream">
         <img
-          src={asset('images/hero.webp')}
-          alt="A sunlit Lagos living room with a low solid-iroko sofa in ivory bouclé, a round carved timber coffee table and arched windows looking out over the city."
+          src={asset(home.heroImage)}
+          alt={home.heroImageAlt}
           className="absolute inset-0 h-full w-full object-cover object-[70%_center] md:object-center"
           fetchPriority="high"
         />
@@ -64,22 +58,21 @@ export function HomePage() {
         <div className="wrap relative flex flex-1 flex-col justify-end pt-44 pb-12 md:pt-52 md:pb-16 lg:justify-center lg:pt-40 lg:pb-24">
           <div className="max-w-3xl">
             <p className="eyebrow animate-rise text-brass-light">
-              Bespoke furniture &amp; joinery · Lagos, since 2014
+              {home.heroEyebrow}
             </p>
             <h1
               className="animate-rise mt-6 text-[clamp(3.3rem,9.6vw,8.2rem)] leading-[0.88] tracking-[-0.035em] text-cream"
               style={{ animationDelay: '80ms', fontVariationSettings: "'opsz' 144, 'SOFT' 30" }}
             >
-              Furniture
+              {home.heroTitleTop}
               <br />
-              with <em className="accent-italic text-brass-light">roots.</em>
+              {home.heroTitleLead} <em className="accent-italic text-brass-light">{home.heroTitleAccent}</em>
             </h1>
             <p
               className="animate-rise mt-7 max-w-xl text-[1.02rem] leading-relaxed text-cream/80 md:text-[1.12rem]"
               style={{ animationDelay: '180ms' }}
             >
-              Solid-timber furniture and architectural joinery, designed and hand-built to order in our
-              Ogudu workshop — for rooms in Lagos that deserve to feel like home.
+              {home.heroSubtitle}
             </p>
             <div
               className="animate-rise mt-9 flex flex-wrap items-center gap-3"
@@ -327,7 +320,7 @@ export function HomePage() {
               <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
                 <div>
                   <p className="font-mono text-[0.62rem] tracking-[0.16em] text-clay uppercase">Example build</p>
-                  <p className="mt-1 font-display text-[1.2rem] leading-tight">{designTitle(demoConfig)}</p>
+                  <p className="mt-1 font-display text-[1.2rem] leading-tight">{designTitle(demoConfig, woods)}</p>
                   <p className="mt-1 text-[0.8rem] text-ink/55">
                     Lead time {demoPrice.weeksMin}–{demoPrice.weeksMax} weeks · 260 × 100 cm
                   </p>

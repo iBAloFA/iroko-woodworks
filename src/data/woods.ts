@@ -11,6 +11,7 @@ export type Wood = {
   finish: string;
   priceMultiplier: number;
   configurator: boolean;
+  image?: string;
 };
 
 export const woods: Wood[] = [

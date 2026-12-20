@@ -1,4 +1,9 @@
-export const asset = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`;
+export const asset = (path: string) => {
+  if (!path) return '';
+  // Uploaded media live as data/blob URLs and remote images are absolute; leave those untouched.
+  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(path)) return path;
+  return `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`;
+};
 
 export const cn = (...parts: Array<string | false | null | undefined>) =>
   parts.filter(Boolean).join(' ');

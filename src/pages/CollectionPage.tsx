@@ -3,8 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Ruler, Search, SlidersHorizontal, X } from 'lucide-react';
 import { ProductCard } from '../components/ProductCard';
 import { Reveal } from '../components/Reveal';
-import { categoryCopy } from '../data/site';
-import { categoryOrder, products, type Product, type ProductCategory } from '../data/products';
+import { useContent } from '../context/ContentContext';
+import { categoryOrder, type Product, type ProductCategory } from '../data/products';
 import { usePageMeta } from '../hooks/usePageMeta';
 
 const materialFilters: { id: string; label: string; keywords: string[] }[] = [
@@ -36,6 +36,8 @@ export function CollectionPage() {
     'The Collection',
     'Twelve made-to-order furniture pieces in solid timber — dining tables, seating, storage, beds and architectural joinery, hand-built in Lagos.',
   );
+  const { content } = useContent();
+  const { categoryCopy, products } = content;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const categoryParam = searchParams.get('category') ?? 'All';
@@ -101,7 +103,7 @@ export function CollectionPage() {
         return order;
       });
     return sorted;
-  }, [category, query, material, sort]);
+  }, [category, query, material, sort, products]);
 
   const copy = categoryCopy[category] ?? categoryCopy.All;
 

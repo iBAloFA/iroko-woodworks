@@ -4,8 +4,7 @@ import { Accordion } from '../components/Accordion';
 import { Reveal } from '../components/Reveal';
 import { Testimonials } from '../components/Testimonials';
 import { WoodLibrary } from '../components/WoodLibrary';
-import { faqs, milestones, teamRoles, values } from '../data/extras';
-import { site } from '../data/site';
+import { useContent } from '../context/ContentContext';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { asset } from '../lib/utils';
 
@@ -25,6 +24,8 @@ const materialNotes = [
 ];
 
 export function AtelierPage() {
+  const { content } = useContent();
+  const { faqs, milestones, teamRoles, values, site } = content;
   usePageMeta(
     'The Atelier',
     'Inside Iroko Woodworks — fourteen makers in Ogudu, Lagos. Our story, our values, the Wood Library, our team and answers to common questions.',

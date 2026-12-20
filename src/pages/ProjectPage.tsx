@@ -5,14 +5,15 @@ import { Lightbox } from '../components/Lightbox';
 import { ProductCard } from '../components/ProductCard';
 import { Reveal } from '../components/Reveal';
 import { ShareRow } from '../components/ShareRow';
-import { productBySlug } from '../data/products';
-import { projectBySlug, projects } from '../data/projects';
+import { useContent } from '../context/ContentContext';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { asset } from '../lib/utils';
 
 export function ProjectPage() {
   const { slug = '' } = useParams();
-  const project = projectBySlug(slug);
+  const { content } = useContent();
+  const { products, projects } = content;
+  const project = projects.find((p) => p.slug === slug);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   usePageMeta(project?.title ?? 'Space not found', project?.summary);
@@ -46,7 +47,7 @@ export function ProjectPage() {
   const index = projects.findIndex((p) => p.slug === project.slug);
   const next = projects[(index + 1) % projects.length];
   const pieces = project.featuredProducts
-    .map((s) => productBySlug(s))
+    .map((s) => products.find((p) => p.slug === s))
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
   const gallery = project.gallery;
 

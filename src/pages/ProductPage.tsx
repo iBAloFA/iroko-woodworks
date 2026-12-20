@@ -18,7 +18,7 @@ import { QtyStepper } from '../components/BriefItemRow';
 import { Reveal } from '../components/Reveal';
 import { ShareRow } from '../components/ShareRow';
 import { productUnitPrice, useStore } from '../context/StoreContext';
-import { productBySlug } from '../data/products';
+import { useContent } from '../context/ContentContext';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { asset, cn, formatNaira } from '../lib/utils';
 
@@ -31,7 +31,9 @@ const designLinkBySlug: Record<string, string> = {
 
 export function ProductPage() {
   const { slug = '' } = useParams();
-  const product = productBySlug(slug);
+  const { content } = useContent();
+  const { products } = content;
+  const product = products.find((p) => p.slug === slug);
 
   const [finishName, setFinishName] = useState(product?.finishes[0]?.name ?? '');
   const [qty, setQty] = useState(1);
@@ -74,7 +76,7 @@ export function ProductPage() {
   const inBrief = hasProduct(product.slug);
   const designLink = designLinkBySlug[product.slug];
   const related = product.related
-    .map((relatedSlug) => productBySlug(relatedSlug))
+    .map((relatedSlug) => products.find((p) => p.slug === relatedSlug))
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
 
   return (

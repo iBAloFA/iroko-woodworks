@@ -1,5 +1,5 @@
 import type { BriefItem } from '../context/StoreContext';
-import { site } from '../data/site';
+import { site as defaultSite } from '../data/site';
 import { formatLongDate, formatNaira, toISODate } from './utils';
 
 export type BriefForm = {
@@ -51,14 +51,16 @@ export function buildBriefText({
   form,
   items,
   subtotal,
+  site = defaultSite,
 }: {
   reference: string;
   form: BriefForm;
   items: BriefItem[];
   subtotal: number;
+  site?: { name: string; email: string; workshop: string };
 }) {
   const lines: string[] = [];
-  lines.push('IROKO WOODWORKS — COMMISSION BRIEF');
+  lines.push(`${site.name.toUpperCase()} — COMMISSION BRIEF`);
   lines.push(`Reference: ${reference}`);
   lines.push(`Prepared: ${formatLongDate(new Date())}`);
   lines.push('');

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { useContent } from '../context/ContentContext';
 import { useBodyLock, useStore } from '../context/StoreContext';
-import { nextBookingLabel, site } from '../data/site';
+import { nextBookingLabel } from '../data/site';
 import { cn } from '../lib/utils';
 import { Logo } from './Logo';
 
@@ -22,6 +23,8 @@ export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const { count, setBriefOpen, setSearchOpen } = useStore();
+  const { content } = useContent();
+  const site = content.site;
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
   const solid = !isHome || scrolled;

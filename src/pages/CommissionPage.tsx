@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import { BriefItemRow } from '../components/BriefItemRow';
 import { Reveal } from '../components/Reveal';
+import { useContent } from '../context/ContentContext';
 import { useStore } from '../context/StoreContext';
-import { site } from '../data/site';
 import { usePageMeta } from '../hooks/usePageMeta';
 import {
   budgetOptions,
@@ -72,6 +72,8 @@ const fieldOrder: Array<keyof BriefForm> = [
 ];
 
 export function CommissionPage() {
+  const { content } = useContent();
+  const site = content.site;
   usePageMeta(
     'Start a brief',
     'Commission bespoke furniture or architectural joinery from Iroko Woodworks. Review your pieces, tell us about the room, and prepare your brief for the studio.',
@@ -105,7 +107,7 @@ export function CommissionPage() {
       now,
       `${form.email}|${form.name}|${form.projectType}|${items.map((i) => i.id).join(',')}|${now.getTime()}`,
     );
-    const text = buildBriefText({ reference, form, items, subtotal });
+    const text = buildBriefText({ reference, form, items, subtotal, site });
     const summary = [
       `Reference ${reference}`,
       `${form.name} · ${form.email}`,

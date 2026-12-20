@@ -13,9 +13,8 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { Accordion } from '../components/Accordion';
+import { useContent } from '../context/ContentContext';
 import { useStore } from '../context/StoreContext';
-import { faqs } from '../data/extras';
-import { site } from '../data/site';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { buildIcs, mailtoUrl, tomorrowISO } from '../lib/brief';
 import {
@@ -85,6 +84,8 @@ function pushStored(key: string, value: unknown) {
 }
 
 export function ContactPage() {
+  const { content } = useContent();
+  const { faqs, site } = content;
   usePageMeta(
     'Contact & consultations',
     'Write to the Iroko Woodworks studio or book a free consultation — at the Ogudu workshop, by video call or on the phone.',
@@ -258,6 +259,8 @@ export function ContactPage() {
 /* ------------------------------ Message ------------------------------ */
 
 function MessagePanel({ notify }: { notify: (message: string, tone?: 'success' | 'info') => void }) {
+  const { content } = useContent();
+  const site = content.site;
   const [fields, setFields] = useState<MessageFields>({
     name: '',
     email: '',
@@ -473,6 +476,8 @@ function MessagePanel({ notify }: { notify: (message: string, tone?: 'success' |
 /* ------------------------------ Consultation ------------------------------ */
 
 function ConsultPanel({ notify }: { notify: (message: string, tone?: 'success' | 'info') => void }) {
+  const { content } = useContent();
+  const site = content.site;
   const minDate = useMemo(() => tomorrowISO(), []);
   const [fields, setFields] = useState<ConsultFields>({
     name: '',

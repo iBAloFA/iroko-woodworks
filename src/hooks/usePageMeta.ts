@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { site } from '../data/site';
+import { useContent } from '../context/ContentContext';
 
 const setMeta = (name: string, content: string) => {
   let tag = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
@@ -22,10 +22,12 @@ const setProperty = (property: string, content: string) => {
 };
 
 export function usePageMeta(title: string, description?: string) {
+  const { content } = useContent();
+  const site = content.site;
   useEffect(() => {
     document.title = title ? `${title} — ${site.name}` : `${site.name} — ${site.tagline}`;
     if (description) setMeta('description', description);
     setProperty('og:title', title ? `${title} — ${site.name}` : `${site.name} — ${site.tagline}`);
     if (description) setProperty('og:description', description);
-  }, [title, description]);
+  }, [title, description, site.name, site.tagline]);
 }

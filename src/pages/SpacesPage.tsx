@@ -2,11 +2,14 @@ import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Reveal } from '../components/Reveal';
-import { projectCategories, projects, type ProjectCategory } from '../data/projects';
+import { useContent } from '../context/ContentContext';
+import { projectCategories, type ProjectCategory } from '../data/projects';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { asset } from '../lib/utils';
 
 export function SpacesPage() {
+  const { content } = useContent();
+  const { projects } = content;
   usePageMeta(
     'Spaces',
     'Residential, hospitality and workplace projects by Iroko Woodworks — dining rooms, media walls, hotel lobbies, bedrooms and studies across Nigeria.',
@@ -19,7 +22,7 @@ export function SpacesPage() {
 
   const filtered = useMemo(
     () => (category === 'All' ? projects : projects.filter((p) => p.category === category)),
-    [category],
+    [category, projects],
   );
 
   const setCategory = (next: string) => {

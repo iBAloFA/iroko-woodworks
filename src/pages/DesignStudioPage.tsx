@@ -13,10 +13,12 @@ import {
 import { DesignPreview } from '../components/DesignPreview';
 import { QtyStepper } from '../components/BriefItemRow';
 import { Reveal } from '../components/Reveal';
+import { useContent } from '../context/ContentContext';
 import { useStore } from '../context/StoreContext';
+import type { Wood } from '../data/woods';
 import { usePageMeta } from '../hooks/usePageMeta';
 import {
-  configurableWoods,
+  configurableWoodsFrom,
   defaultDesign,
   designAddons,
   designAddonPrices,
@@ -36,16 +38,16 @@ import { cn, copyText, formatNaira } from '../lib/utils';
 
 const DESIGN_STORAGE_KEY = 'iroko.design.v1';
 
-const initialConfig = (): DesignConfig => {
+const initialConfig = (woodList: Wood[]): DesignConfig => {
   const qs = window.location.search.replace(/^\?/, '');
-  if (qs) return parseDesign(qs);
+  if (qs) return parseDesign(qs, woodList);
   try {
     const stored = window.localStorage.getItem(DESIGN_STORAGE_KEY);
-    if (stored) return normalizeDesign(JSON.parse(stored) as Partial<DesignConfig>);
+    if (stored) return normalizeDesign(JSON.parse(stored) as Partial<DesignConfig>, woodList);
   } catch {
     // ignore corrupt storage
   }
-  return defaultDesign('dining-table');
+  return defaultDesign('dining-table', woodList);
 };
 
 export function DesignStudioPage() {
@@ -56,14 +58,20 @@ export function DesignStudioPage() {
   const location = useLocation();
   const [, setSearchParams] = useSearchParams();
   const { addCustom, notify, setBriefOpen, count } = useStore();
-  const [config, setConfig] = useState<DesignConfig>(initialConfig);
+  const { content } = useContent();
+  const woods = content.woods;
+  const configurableWoods = useMemo(() => {
+    const selectable = configurableWoodsFrom(woods);
+    return selectable.length ? selectable : woods;
+  }, [woods]);
+  const [config, setConfig] = useState<DesignConfig>(() => initialConfig(woods));
 
   const piece = pieceById(config.piece);
   const wood = configurableWoods.find((w) => w.id === config.wood) ?? configurableWoods[0];
   const finish = designFinishes.find((f) => f.id === config.finish) ?? designFinishes[0];
   const style = piece.styles.find((s) => s.id === config.style) ?? piece.styles[0];
   const edge = piece.edges.find((e) => e.id === config.edge) ?? piece.edges[0];
-  const price = useMemo(() => priceDesign(config), [config]);
+  const price = useMemo(() => priceDesign(config, woods), [config, woods]);
   const serialized = serializeDesign(config);
 
   useEffect(() => {
@@ -79,15 +87,19 @@ export function DesignStudioPage() {
   }, [serialized, config, setSearchParams]);
 
   useEffect(() => {
+    setConfig((current) => normalizeDesign(current, woods));
+  }, [woods]);
+
+  useEffect(() => {
     const qs = location.search.replace(/^\?/, '');
     if (qs && qs !== serialized) {
-      const parsed = parseDesign(qs);
+      const parsed = parseDesign(qs, woods);
       if (serializeDesign(parsed) !== serialized) setConfig(parsed);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
 
-  const patch = (partial: Partial<DesignConfig>) => setConfig((c) => normalizeDesign({ ...c, ...partial }));
+  const patch = (partial: Partial<DesignConfig>) => setConfig((c) => normalizeDesign({ ...c, ...partial }, woods));
 
   const changePiece = (pieceId: DesignPieceId) => {
     const def = pieceById(pieceId);
@@ -269,7 +281,7 @@ export function DesignStudioPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setConfig(defaultDesign('dining-table'));
+                    setConfig(defaultDesign('dining-table', woods));
                     notify('Design reset to the standard dining table', 'info');
                   }}
                   className="inline-flex items-center gap-1.5 font-semibold text-ink/70 transition hover:text-clay"

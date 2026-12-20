@@ -1,22 +1,27 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Quote } from 'lucide-react';
-import { testimonials } from '../data/extras';
+import { useContent } from '../context/ContentContext';
 import { cn } from '../lib/utils';
 
 export function Testimonials() {
+  const { content } = useContent();
+  const testimonials = content.testimonials;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const total = testimonials.length;
-  const current = testimonials[index];
+  const safeIndex = total > 0 ? Math.min(index, total - 1) : 0;
+  const current = testimonials[safeIndex];
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || total === 0) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const timer = window.setInterval(() => setIndex((i) => (i + 1) % total), 7000);
     return () => window.clearInterval(timer);
   }, [paused, total]);
 
   const go = (delta: number) => setIndex((i) => (i + delta + total) % total);
+
+  if (!current) return null;
 
   return (
     <div
@@ -34,7 +39,7 @@ export function Testimonials() {
         <div>
           <Quote size={34} className="text-brass" strokeWidth={1.4} aria-hidden="true" />
           <div aria-live="polite" aria-atomic="true" className="min-h-[12rem] sm:min-h-[10rem]">
-            <blockquote key={index} className="animate-rise mt-5 max-w-3xl">
+            <blockquote key={safeIndex} className="animate-rise mt-5 max-w-3xl">
               <p className="font-display text-[clamp(1.5rem,3vw,2.35rem)] leading-[1.22] font-light tracking-[-0.015em] text-cream">
                 “{current.quote}”
               </p>
@@ -79,15 +84,15 @@ export function Testimonials() {
             type="button"
             onClick={() => setIndex(i)}
             aria-label={`Show testimonial ${i + 1} of ${total}: ${item.author}`}
-            aria-current={i === index}
+            aria-current={i === safeIndex}
             className={cn(
               'h-1 rounded-full transition-all duration-500',
-              i === index ? 'w-9 bg-brass-light' : 'w-4 bg-cream/20 hover:bg-cream/40',
+              i === safeIndex ? 'w-9 bg-brass-light' : 'w-4 bg-cream/20 hover:bg-cream/40',
             )}
           />
         ))}
         <span className="ml-auto font-mono text-[0.68rem] tracking-[0.16em] text-cream/40">
-          {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+          {String(safeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
         </span>
       </div>
     </div>

@@ -2,11 +2,14 @@ import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { Reveal } from '../components/Reveal';
-import { journal, journalCategories, type JournalCategory } from '../data/journal';
+import { useContent } from '../context/ContentContext';
+import { journalCategories, type JournalCategory } from '../data/journal';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { asset, formatDate } from '../lib/utils';
 
 export function JournalPage() {
+  const { content } = useContent();
+  const { journal } = content;
   usePageMeta(
     'Journal',
     'Notes from the Iroko Woodworks bench — sourcing timber, slow joinery, care guides and stories from completed projects.',
@@ -19,7 +22,7 @@ export function JournalPage() {
 
   const articles = useMemo(
     () => (category === 'All' ? journal : journal.filter((a) => a.category === category)),
-    [category],
+    [category, journal],
   );
 
   const showFeatured = category === 'All';

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, CornerDownLeft, Search, X } from 'lucide-react';
+import { useContent } from '../context/ContentContext';
 import { useBodyLock, useStore } from '../context/StoreContext';
-import { products } from '../data/products';
-import { projects } from '../data/projects';
-import { journal } from '../data/journal';
-import { woods } from '../data/woods';
+import type { JournalArticle } from '../data/journal';
+import type { Product } from '../data/products';
+import type { Project } from '../data/projects';
+import type { Wood } from '../data/woods';
 import { asset, cn, formatDate } from '../lib/utils';
 
 type SearchEntry = {
@@ -19,72 +20,81 @@ type SearchEntry = {
   titleLower: string;
 };
 
-const pageEntries: SearchEntry[] = (
-  [
-    { id: 'page-collection', group: 'Pages', title: 'The Collection', subtitle: 'All twelve made-to-order pieces', to: '/collection' },
-    { id: 'page-design', group: 'Pages', title: 'Design Studio', subtitle: 'Configure a custom piece with live pricing', to: '/design' },
-    { id: 'page-spaces', group: 'Pages', title: 'Spaces', subtitle: 'Completed homes, hotels and studies', to: '/spaces' },
-    { id: 'page-atelier', group: 'Pages', title: 'The Atelier', subtitle: 'Our story, workshop and materials', to: '/atelier' },
-    { id: 'page-journal', group: 'Pages', title: 'Journal', subtitle: 'Notes on craft, timber and care', to: '/journal' },
-    { id: 'page-commission', group: 'Pages', title: 'Start a brief', subtitle: 'Commission a piece or a full room', to: '/commission' },
-    { id: 'page-contact', group: 'Pages', title: 'Contact & consultations', subtitle: 'Book an atelier visit, video call or phone call', to: '/contact' },
-  ] as const
-).map((entry) => ({
-  ...entry,
-  titleLower: entry.title.toLowerCase(),
-  haystack: `${entry.title} ${entry.subtitle}`.toLowerCase(),
-}));
+const buildIndex = (
+  siteName: string,
+  products: Product[],
+  projects: Project[],
+  journal: JournalArticle[],
+  woods: Wood[],
+): SearchEntry[] => {
+  const pageEntries: SearchEntry[] = (
+    [
+      { id: 'page-collection', group: 'Pages', title: 'The Collection', subtitle: `All ${products.length} made-to-order pieces`, to: '/collection' },
+      { id: 'page-design', group: 'Pages', title: 'Design Studio', subtitle: 'Configure a custom piece with live pricing', to: '/design' },
+      { id: 'page-spaces', group: 'Pages', title: 'Spaces', subtitle: 'Completed homes, hotels and studies', to: '/spaces' },
+      { id: 'page-atelier', group: 'Pages', title: 'The Atelier', subtitle: 'Our story, workshop and materials', to: '/atelier' },
+      { id: 'page-journal', group: 'Pages', title: 'Journal', subtitle: 'Notes on craft, timber and care', to: '/journal' },
+      { id: 'page-commission', group: 'Pages', title: 'Start a brief', subtitle: 'Commission a piece or a full room', to: '/commission' },
+      { id: 'page-contact', group: 'Pages', title: 'Contact & consultations', subtitle: 'Book an atelier visit, video call or phone call', to: '/contact' },
+      { id: 'page-search', group: 'Pages', title: siteName, subtitle: 'Home', to: '/' },
+    ] as const
+  ).map((entry) => ({
+    ...entry,
+    titleLower: entry.title.toLowerCase(),
+    haystack: `${entry.title} ${entry.subtitle}`.toLowerCase(),
+  }));
 
-const index: SearchEntry[] = [
-  ...products.map((product) => ({
-    id: `product-${product.slug}`,
-    group: 'Pieces' as const,
-    title: product.name,
-    subtitle: `${product.category} · from ${product.price.toLocaleString('en-NG')} NGN`,
-    to: `/collection/${product.slug}`,
-    image: product.image,
-    titleLower: product.name.toLowerCase(),
-    haystack: `${product.name} ${product.category} ${product.tagline} ${product.blurb} ${product.description} ${product.materials.join(' ')} ${product.space} ${product.badge ?? ''}`.toLowerCase(),
-  })),
-  ...projects.map((project) => ({
-    id: `project-${project.slug}`,
-    group: 'Projects' as const,
-    title: project.title,
-    subtitle: `${project.location} · ${project.category} · ${project.year}`,
-    to: `/spaces/${project.slug}`,
-    image: project.image,
-    titleLower: project.title.toLowerCase(),
-    haystack: `${project.title} ${project.subtitle} ${project.location} ${project.category} ${project.scope} ${project.summary}`.toLowerCase(),
-  })),
-  ...journal.map((article) => ({
-    id: `journal-${article.slug}`,
-    group: 'Journal' as const,
-    title: article.title,
-    subtitle: `${article.category} · ${article.readTime} · ${formatDate(article.date)}`,
-    to: `/journal/${article.slug}`,
-    image: article.image,
-    titleLower: article.title.toLowerCase(),
-    haystack: `${article.title} ${article.excerpt} ${article.category} ${article.body
-      .map((b) => (b.type === 'list' ? b.items.join(' ') : b.text))
-      .join(' ')}`.toLowerCase(),
-  })),
-  ...woods.map((wood) => ({
-    id: `wood-${wood.id}`,
-    group: 'Timbers' as const,
-    title: wood.name,
-    subtitle: `${wood.origin} · ${wood.janka} Janka`,
-    to: '/atelier#wood-library',
-    titleLower: wood.name.toLowerCase(),
-    haystack: `${wood.name} ${wood.botanical} ${wood.origin} ${wood.character} ${wood.bestFor} timber wood`.toLowerCase(),
-  })),
-  ...pageEntries,
-];
+  return [
+    ...products.map((product) => ({
+      id: `product-${product.slug}`,
+      group: 'Pieces' as const,
+      title: product.name,
+      subtitle: `${product.category} · from ${product.price.toLocaleString('en-NG')} NGN`,
+      to: `/collection/${product.slug}`,
+      image: product.image,
+      titleLower: product.name.toLowerCase(),
+      haystack: `${product.name} ${product.category} ${product.tagline} ${product.blurb} ${product.description} ${product.materials.join(' ')} ${product.space} ${product.badge ?? ''}`.toLowerCase(),
+    })),
+    ...projects.map((project) => ({
+      id: `project-${project.slug}`,
+      group: 'Projects' as const,
+      title: project.title,
+      subtitle: `${project.location} · ${project.category} · ${project.year}`,
+      to: `/spaces/${project.slug}`,
+      image: project.image,
+      titleLower: project.title.toLowerCase(),
+      haystack: `${project.title} ${project.subtitle} ${project.location} ${project.category} ${project.scope} ${project.summary}`.toLowerCase(),
+    })),
+    ...journal.map((article) => ({
+      id: `journal-${article.slug}`,
+      group: 'Journal' as const,
+      title: article.title,
+      subtitle: `${article.category} · ${article.readTime} · ${formatDate(article.date)}`,
+      to: `/journal/${article.slug}`,
+      image: article.image,
+      titleLower: article.title.toLowerCase(),
+      haystack: `${article.title} ${article.excerpt} ${article.category} ${article.body
+        .map((b) => (b.type === 'list' ? b.items.join(' ') : b.text))
+        .join(' ')}`.toLowerCase(),
+    })),
+    ...woods.map((wood) => ({
+      id: `wood-${wood.id}`,
+      group: 'Timbers' as const,
+      title: wood.name,
+      subtitle: `${wood.origin} · ${wood.janka} Janka`,
+      to: '/atelier#wood-library',
+      titleLower: wood.name.toLowerCase(),
+      haystack: `${wood.name} ${wood.botanical} ${wood.origin} ${wood.character} ${wood.bestFor} timber wood`.toLowerCase(),
+    })),
+    ...pageEntries,
+  ];
+};
 
 const groupOrder: SearchEntry['group'][] = ['Pieces', 'Projects', 'Journal', 'Timbers', 'Pages'];
 
 const popular = ['Dining table', 'Walnut', 'Bedroom', 'Design Studio', 'Care guide'];
 
-const searchIndex = (query: string): SearchEntry[] => {
+const searchIndex = (index: SearchEntry[], query: string): SearchEntry[] => {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const tokens = q.split(/\s+/).filter(Boolean);
@@ -113,6 +123,7 @@ const searchIndex = (query: string): SearchEntry[] => {
 
 export function SearchOverlay() {
   const { searchOpen, setSearchOpen } = useStore();
+  const { content } = useContent();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -121,7 +132,11 @@ export function SearchOverlay() {
 
   useBodyLock(searchOpen);
 
-  const results = useMemo(() => searchIndex(query), [query]);
+  const index = useMemo(
+    () => buildIndex(content.site.name, content.products, content.projects, content.journal, content.woods),
+    [content.site.name, content.products, content.projects, content.journal, content.woods],
+  );
+  const results = useMemo(() => searchIndex(index, query), [index, query]);
   const grouped = useMemo(
     () =>
       groupOrder
@@ -183,7 +198,7 @@ export function SearchOverlay() {
       className="animate-fade fixed inset-0 z-[75] flex items-start justify-center overflow-y-auto bg-ink/72 px-4 pt-[8vh] pb-10 backdrop-blur-md sm:pt-[12vh]"
       role="dialog"
       aria-modal="true"
-      aria-label="Search Iroko Woodworks"
+      aria-label={`Search ${content.site.name}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) setSearchOpen(false);
       }}
