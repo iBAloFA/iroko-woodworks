@@ -100,7 +100,7 @@ export function BriefItemRow({ item, onNavigate }: { item: BriefItem; onNavigate
               </p>
             ) : (
               <div className="mt-1.5 space-y-0.5 text-[0.76rem] leading-relaxed text-ink/60">
-                {item.lines.slice(0, 4).map((line) => (
+                {item.lines.map((line) => (
                   <p key={line.label}>
                     <span className="text-ink/45">{line.label}:</span> {line.value}
                   </p>

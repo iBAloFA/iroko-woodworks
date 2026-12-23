@@ -225,6 +225,109 @@ test.describe('design studio', () => {
 
     await page.getByRole('group', { name: 'Timber species' }).getByRole('button', { name: /African Walnut/i }).click();
     await expect(page).toHaveURL(/wood=walnut/);
+
+    await page.goto('/design?piece=shelving&w=260&d=270&wood=walnut');
+    await expect(page.locator('#design-height')).toHaveValue('270');
+    await expect(page.locator('#design-depth')).toHaveValue('38');
+    await expect(page.getByTestId('design-summary')).toContainText('Shelving');
+  });
+
+  test('presets, height, detail, seating and piece-scoped add-ons personalise the design', async ({ page }) => {
+    await page.goto('/design');
+    const total = page.getByTestId('design-total');
+    await expect(page.getByTestId('design-seats')).toContainText('Seats about 6');
+
+    await page.getByTestId('design-preset-eight-seat').click();
+    await expect(page.locator('#design-width')).toHaveValue('240');
+    await expect(page.locator('#design-depth')).toHaveValue('95');
+    await expect(page.locator('#design-height')).toHaveValue('76');
+    await expect(page).toHaveURL(/w=240/);
+    await expect(page).toHaveURL(/d=95/);
+    await expect(page.getByTestId('design-seats')).toContainText('Seats about 8');
+    const presetTotal = (await total.textContent())?.trim() ?? '';
+
+    await page.getByTestId('design-detail-butterfly').click();
+    await expect(page).toHaveURL(/detail=butterfly/);
+    await expect(total).not.toHaveText(presetTotal);
+
+    await page.locator('#design-height').fill('78');
+    await expect(page).toHaveURL(/h=78/);
+    await expect(page.locator('#design-height')).toHaveValue('78');
+    await expect(page.getByTestId('design-summary')).toContainText('240 × 95 × 78 cm');
+
+    await expect(page.getByTestId('design-addon-brass-inlay')).toBeVisible();
+    await expect(page.getByTestId('design-addon-soft-close')).toHaveCount(0);
+    await expect(page.getByTestId('design-addon-shelf-lighting')).toHaveCount(0);
+
+    await page.getByTestId('design-piece-bed').click();
+    await expect(page).toHaveURL(/piece=bed/);
+    await expect(page.locator('#design-width')).toHaveValue('160');
+    await expect(page.locator('#design-depth')).toHaveValue('200');
+    await expect(page.locator('#design-height')).toHaveValue('34');
+    await expect(page.getByTestId('design-summary')).toContainText('Bed');
+    await expect(page.getByTestId('design-detail-drawers')).toBeVisible();
+    await expect(page.getByTestId('design-addon-felt-lining')).toBeVisible();
+    await expect(page.getByTestId('design-addon-shelf-lighting')).toHaveCount(0);
+    await expect(page.getByTestId('design-addon-cable-management')).toHaveCount(0);
+  });
+
+  test('personalisation, saved designs, plan view and spec sheet download', async ({ page }) => {
+    await page.goto('/design');
+    const total = page.getByTestId('design-total');
+    const initialTotal = (await total.textContent())?.trim() ?? '';
+
+    await page.getByTestId('preview-view-top').click();
+    await expect(page.getByText('Live preview · plan view')).toBeVisible();
+    await expect(page.getByRole('img', { name: /Plan view preview of your custom Dining Table/i })).toBeVisible();
+    await page.getByTestId('preview-view-front').click();
+    await expect(page.getByRole('img', { name: /Front elevation preview of your custom Dining Table/i })).toBeVisible();
+
+    await page.getByTestId('design-inscription').fill('Adeyemi');
+    await page.getByTestId('design-notes').fill('Match the window bench.');
+    await expect(page).toHaveURL(/mark=Adeyemi/);
+    await expect(page).toHaveURL(/notes=Match\+the\+window\+bench/);
+
+    await page.reload();
+    await expect(page.getByTestId('design-inscription')).toHaveValue('Adeyemi');
+    await expect(page.getByTestId('design-notes')).toHaveValue('Match the window bench.');
+    await expect(page.getByTestId('design-total')).toHaveText(initialTotal);
+
+    await page.getByTestId('design-save').click();
+    await expect(page.getByTestId('saved-design-row-0')).toContainText('Custom Dining table');
+    await expect(page.getByTestId('saved-design-row-0')).toContainText('“Adeyemi”');
+
+    await page.getByTestId('design-preset-eight-seat').click();
+    const wideTotal = (await total.textContent())?.trim() ?? '';
+    expect(wideTotal).not.toBe(initialTotal);
+    await page.getByTestId('design-save').click();
+    await expect(page.getByTestId('saved-design-row-0')).toContainText('240w × 95d × 76h');
+    await expect(page.getByTestId('saved-design-row-1')).toContainText('200w × 90d × 76h');
+
+    await page.getByTestId('saved-design-load-1').click();
+    await expect(page.locator('#design-width')).toHaveValue('200');
+    await expect(page.locator('#design-depth')).toHaveValue('90');
+    await expect(page.getByTestId('design-inscription')).toHaveValue('Adeyemi');
+    await expect(page.getByTestId('design-notes')).toHaveValue('Match the window bench.');
+
+    await page.reload();
+    await expect(page.getByTestId('saved-design-row-0')).toBeVisible();
+
+    await page.getByTestId('saved-design-remove-0').click();
+    await expect(page.getByTestId('saved-design-row-1')).toHaveCount(0);
+    await expect(page.getByTestId('saved-design-row-0')).toContainText('200w × 90d × 76h');
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByTestId('design-download').click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^custom-dining-table.*\.txt$/);
+
+    await page.getByTestId('design-add').click();
+    await expect(page.getByTestId('brief-count')).toHaveText('1');
+    await page.getByTestId('brief-count').click();
+    const drawer = page.getByRole('dialog', { name: /Your brief/i });
+    await expect(drawer).toContainText('Inscription');
+    await expect(drawer).toContainText('“Adeyemi”');
+    await expect(drawer).toContainText('Match the window bench.');
   });
 });
 

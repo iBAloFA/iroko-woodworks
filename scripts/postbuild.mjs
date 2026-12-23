@@ -5,11 +5,33 @@ const root = resolve(import.meta.dirname, '..');
 const outDir = resolve(root, 'docs');
 const base = (process.env.VITE_BASE_PATH ?? '/iroko-woodworks/').replace(/\/?$/, '/');
 const origin = process.env.SITE_ORIGIN ?? 'https://ibalofa.github.io';
-const siteUrl = `${origin}${base}`;
+const explicitSiteUrl = (
+  process.env.VITE_SITE_URL ??
+  process.env.URL ??
+  process.env.DEPLOY_PRIME_URL ??
+  ''
+)
+  .trim()
+  .replace(/\/+$/, '');
+const siteUrl = explicitSiteUrl ? `${explicitSiteUrl}/` : `${origin}${base}`;
+const defaultSiteUrl = 'https://ibalofa.github.io/iroko-woodworks/';
 
 if (!existsSync(resolve(outDir, 'index.html'))) {
   console.error('[postbuild] docs/index.html not found — run vite build first.');
   process.exit(1);
+}
+
+// Rewrite canonical, Open Graph, Twitter and JSON-LD URLs baked into index.html
+// so the same source builds correctly for GitHub Pages and Netlify (or a custom
+// domain via VITE_SITE_URL / SITE_ORIGIN).
+const indexPath = resolve(outDir, 'index.html');
+const indexHtml = readFileSync(indexPath, 'utf8');
+const rewrittenHtml = indexHtml.replaceAll(defaultSiteUrl, siteUrl);
+if (rewrittenHtml !== indexHtml) {
+  writeFileSync(indexPath, rewrittenHtml, 'utf8');
+}
+if (!rewrittenHtml.includes(base)) {
+  console.warn(`[postbuild] warning: index.html does not reference base "${base}".`);
 }
 
 // GitHub Pages serves 404.html for unknown paths; a copy of the app shell lets
@@ -73,11 +95,5 @@ writeFileSync(
   `User-agent: *\nAllow: /\nDisallow: ${base}admin\n\nSitemap: ${siteUrl}sitemap.xml\n`,
   'utf8',
 );
-
-const indexPath = resolve(outDir, 'index.html');
-const indexHtml = readFileSync(indexPath, 'utf8');
-if (!indexHtml.includes(base)) {
-  console.warn(`[postbuild] warning: index.html does not reference base "${base}".`);
-}
 
 console.log(`[postbuild] 404.html written, sitemap.xml generated (${routes.length} URLs) for ${siteUrl}`);

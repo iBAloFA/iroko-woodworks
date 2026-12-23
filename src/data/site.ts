@@ -8,7 +8,10 @@ export const site = {
   location: 'Lagos, Nigeria',
   workshop: 'Ogudu Workshop, Lagos · Visits by appointment',
   hours: ['Mon – Fri · 9:00 – 17:00', 'Saturday · 10:00 – 14:00', 'Sunday · Closed'],
-  baseUrl: 'https://ibalofa.github.io/iroko-woodworks',
+  baseUrl: (import.meta.env.VITE_SITE_URL ?? 'https://ibalofa.github.io/iroko-woodworks').replace(
+    /\/+$/,
+    '',
+  ),
   bookingSlots: ['10:00', '11:30', '14:00', '15:30'],
   stats: [
     { value: '12', suffix: 'yrs', label: 'At the bench' },

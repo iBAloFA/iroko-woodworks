@@ -17,11 +17,15 @@ const demoConfig: DesignConfig = {
   piece: 'dining-table',
   width: 260,
   depth: 100,
+  height: 76,
   wood: 'walnut',
   finish: 'natural',
   style: 'trestle',
   edge: 'live',
+  detail: 'butterfly',
   addons: ['brass-inlay'],
+  inscription: '',
+  notes: '',
   qty: 1,
 };
 
